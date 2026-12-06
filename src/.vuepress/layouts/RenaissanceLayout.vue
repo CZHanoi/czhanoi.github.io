@@ -190,7 +190,7 @@ function resolveColor(r:RowUnified){
 }
 
 // === 网格计算（不在文字中展示 date；并剔除 content 里的 {color:...} ） ===
-type Cell = { title:string; sub?:string; s:number; e:number; color:string; isExam?:boolean };
+type Cell = { title:string; teacher?:string; sub?:string; s:number; e:number; color:string; isExam?:boolean };
 const grid = computed<Record<string, Cell[]>>(()=> {
   const g:Record<string,Cell[]> = {};
 
@@ -199,7 +199,7 @@ const grid = computed<Record<string, Cell[]>>(()=> {
     const parts = [
       cleanContent || null,
       r.start_time && r.end_time ? `${r.start_time}—${r.end_time}` : null,
-      r.room, r.teacher
+      r.room
     ].filter(Boolean);
     return parts.join(" · ");
   };
@@ -215,12 +215,12 @@ const grid = computed<Record<string, Cell[]>>(()=> {
 
     if(row.date){
       const key = row.date;
-      if(visibleDates.has(key)) (g[key] ||= []).push({ title: row.course, sub, s:p.s, e:p.e, color, isExam });
+      if(visibleDates.has(key)) (g[key] ||= []).push({ title: row.course, teacher: row.teacher, sub, s:p.s, e:p.e, color, isExam });
     } else if(row.weeks && row.weekday){
       // weeks 按校历计数；semester=1/2，省略时为第一学期。假期事件用 date。
       for(const w of expandWeeks(row.weeks)){
         const key = dateForAcademicWeek(row.semester, w, row.weekday);
-        if(key && visibleDates.has(key)) (g[key] ||= []).push({ title: row.course, sub, s:p.s, e:p.e, color, isExam });
+        if(key && visibleDates.has(key)) (g[key] ||= []).push({ title: row.course, teacher: row.teacher, sub, s:p.s, e:p.e, color, isExam });
       }
     }
   };
@@ -257,15 +257,17 @@ function measureHeads(){
   applyHeadsH(ax + bx);
 }
 
-const todayKey = ref<string>(fmtDate(new Date()));
+const todayKey = ref<string>("");
 function scrollToToday() {
   const canvas = canvasRef.value;
   if(!canvas) return;
+  todayKey.value = fmtDate(new Date());
   const target = canvas.querySelector<HTMLElement>(`.day-col[data-date="${todayKey.value}"]`);
   if(!target) return;
   const pad = parseFloat(getComputedStyle(canvas).getPropertyValue("--pad") || "8");
-  const left = (target.offsetLeft || 0) - pad;
-  canvas.scrollTo({ left, top: 0, behavior: "auto" });
+  const left = canvas.scrollLeft + target.getBoundingClientRect().left
+    - canvas.getBoundingClientRect().left - canvas.clientLeft - pad;
+  canvas.scrollTo({ left: Math.max(0, left), top: 0, behavior: "auto" });
 }
 
 let onCanvasScroll: ((ev: Event)=>void) | null = null;
@@ -299,9 +301,15 @@ function installScrollSync(){
 let roA:ResizeObserver | null = null;
 let roB:ResizeObserver | null = null;
 
+let disposed = false;
+let todayFrame: number | null = null;
+
 onMounted(async ()=>{
-  await loadAll();
+  todayKey.value = fmtDate(new Date());
+  // 日期列不依赖 CSV，先定位；数据加载较慢也不会停在起始日期。
+  void loadAll();
   await nextTick();
+  if(disposed) return;
   measureHeads();
   roA = new ResizeObserver(measureHeads);
   roB = new ResizeObserver(measureHeads);
@@ -309,11 +317,15 @@ onMounted(async ()=>{
   daysHeadRef.value  && roB.observe(daysHeadRef.value);
   window.addEventListener("resize", measureHeads);
 
-  await nextTick();
   installScrollSync();
-  scrollToToday();
+  todayFrame = requestAnimationFrame(() => {
+    todayFrame = null;
+    if(!disposed) scrollToToday();
+  });
 });
 onUnmounted(()=>{
+  disposed = true;
+  if(todayFrame !== null) cancelAnimationFrame(todayFrame);
   roA?.disconnect(); roB?.disconnect();
   window.removeEventListener("resize", measureHeads);
   if(onCanvasScroll && canvasRef.value){
@@ -380,12 +392,13 @@ onUnmounted(()=>{
             >
               <div
                 v-for="c in (grid[d.key] || [])"
-                :key="c.title + c.s + '-' + c.e + (c.sub||'')"
+                :key="c.title + c.s + '-' + c.e + (c.teacher||'') + (c.sub||'')"
                 class="cell"
                 :class="{ exam: c.isExam }"
                 :style="{ gridRow: `${c.s} / ${c.e + 1}`, background: c.color, color: c.isExam ? '#fff' : '#111' }"
               >
                 <div class="cell-title">{{ c.title }}</div>
+                <div v-if="c.teacher" class="cell-teacher"><strong>{{ c.teacher }}</strong></div>
                 <div v-if="c.sub" class="cell-sub">{{ c.sub }}</div>
               </div>
             </div>
@@ -508,6 +521,8 @@ onUnmounted(()=>{
   font-weight:800;overflow:hidden;text-overflow:ellipsis;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;
 }
+.cell-teacher{font-size:.95rem;line-height:1.25;margin-top:.2rem}
+.cell-teacher strong{font-weight:800}
 .cell-sub{
   opacity:.95;font-size:.86rem;margin-top:.2rem;overflow:hidden;text-overflow:ellipsis;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;

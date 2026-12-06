@@ -38,7 +38,7 @@ ps -eo user,%mem --no-headers | awk '{mem[$1]+=$2} END {for (u in mem) print u, 
 |         DSW         | CPU  |  Mem (GB)   | Port  |  jupyter  |  -   |
 | :-----------------: | :--: | :---------: | :---: | :-------: | :--: |
 |   The_Mighty_God    |  60  |    1450     | 30299 | dsw-33823 | 2604 |
-|     Counsellor      |  80  |    1750     | 30267 | dsw-30794 | 1515 |
+|     Counsellor      |  80  |    1800     | 30331 | dsw-30794 | 1515 |
 |      Wonderful      |  18  |     630     | 30106 | dsw-37463 |  -   |
 | Ever_lasting_father |  80  | 1000 (1GPU) | 30298 | dsw-37377 | 1409 |
 
@@ -52,9 +52,9 @@ ssh -N -L 2604:127.0.0.1:8088 -p 30299 zy_22111220045@10.193.2.99
 
 
 ```bash
-ssh -L 1515:127.0.0.1:8088 -p 30267 zy_22111220045@10.193.2.99 -R 127.0.0.1:17897:127.0.0.1:7897
+ssh -L 1515:127.0.0.1:8088 -p 30331 zy_22111220045@10.193.2.99 -R 127.0.0.1:17897:127.0.0.1:7897
 
-ssh -N -L 1515:127.0.0.1:8088 -p 30267 zy_22111220045@10.193.2.99
+ssh -N -L 1515:127.0.0.1:8088 -p 30331 zy_22111220045@10.193.2.99
 # http://localhost:1515/dsw-30794/lab/tree/Janissary
 ```
 
@@ -160,6 +160,22 @@ http://127.0.0.1:2604/dsw-33823/lab?
 
 然后打开之后就是和CFFF上`直接打开`相同的页面了。要说有什么用，就是后面这个方法在打开梯子的时候仍可运行。
 
+
+
+#### 注：在jupyter base建立软链接
+
+由于大部分数据在`public`目录，而默认jupyterLab只能看到`base`及以后的部分，所以为了**查看方便和进行简单的文件修改**，可以建立软链接：
+
+```bash
+ln -sT \
+  "/cpfs01/projects-HDD/cfff-afe2df89e32e_HDD/public/czh_data" \
+  "/cpfs01/projects-HDD/cfff-afe2df89e32e_HDD/zy_22111220045/czh_data"
+readlink -f "/cpfs01/projects-HDD/cfff-afe2df89e32e_HDD/zy_22111220045/czh_data"
+# unlink "/cpfs01/projects-HDD/cfff-afe2df89e32e_HDD/zy_22111220045/czh_data"
+```
+
+
+
 ### ③进阶：本地VSCode
 
 同样的，可以使用`VSCode`调用服务器上的kernel。
@@ -167,10 +183,11 @@ http://127.0.0.1:2604/dsw-33823/lab?
 <div style="text-align: center;" id="fig0">
     <img src="./jupyter-image/1.png" style="width:80%">
     <div>
-        <span style="color:gray">第y①步：为一个jupyter notebook选择一个kernel</span>
+        <span style="color:gray">第①步：为一个jupyter notebook选择一个kernel</span>
         <br><br>
     </div>
 </div>
+
 
 <div style="text-align: center;" id="fig0">
     <img src="./jupyter-image/2.png" style="width:80%">
@@ -204,9 +221,25 @@ http://127.0.0.1:2604/dsw-33823/lab?
 
 
 
-## 更新后版本（类脑服务器现行版）
 
-[三二七-汉边改革](/medicine/#三二七-汉边改革)
+
+
+
+
+<blockquote style="font-style: italic; font-size: 1.2rem; margin-top: 10px; color: #555;">
+    "We travel not for trafficking alone:<br>
+    &nbsp;&nbsp;&nbsp;By hotter winds our fiery hearts are fanned:<br>
+    For lust of knowing what should not be known<br>
+    &nbsp;&nbsp;&nbsp;We make the Golden Journey to Samarkand."
+    <br>
+    <span style="font-size: 0.9rem; color: #777;">— James Elroy Flecker, The Golden Journey to Samarkand</span>
+</blockquote>
+
+
+
+## （类脑服务器现行版）
+
+[三二七-汉边改革敕令](/medicine/#三二七-汉边改革)
 
 对`nodecw1`到`nodecw12`实行`jupyter runtime`和（主要是）`jupyter config`分离制度，实现`kernel`隔离。
 
