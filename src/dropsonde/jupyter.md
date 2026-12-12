@@ -30,7 +30,10 @@ ps -eo user,%cpu --no-headers | awk '{cpu[$1]+=$2} END {for (u in cpu) print u, 
 
 
 ```bash
-ps -eo user,%mem --no-headers | awk '{mem[$1]+=$2} END {for (u in mem) print u, mem[u]}' | sort -k2 -nr | head
+ps -eo user:64=,rss= |
+  awk '{rss[$1] += $2; n[$1]++} END {for (u in rss) printf "%s %.0f %d\n", u, rss[u], n[u]}' |
+  sort -k2,2nr |
+  awk '{printf "%-24s %10.2f GiB  %5d 个进程\n", $1, $2/1048576, $3}'
 ```
 
 ## CFFF平台
@@ -272,6 +275,10 @@ readlink -f "/cpfs01/projects-HDD/cfff-afe2df89e32e_HDD/zy_22111220045/czh_data"
 ~/bin/start_jlab.sh 1224
 # nodecw13 →Permission Denied
 ~/bin/start_jlab.sh 1330
+# nodecw14 →Permission Denied
+~/bin/start_jlab.sh 1402
+# nodecw15 →Permission Denied
+~/bin/start_jlab.sh 1601
 ```
 
 
